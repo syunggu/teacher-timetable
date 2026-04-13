@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>가온고등학교 2026학년도 1학기 교사시간표</title>
+    <!-- 필수 라이브러리 (React 18, Tailwind, Babel) -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Noto Sans KR', sans-serif; 
+            letter-spacing: -0.025em; 
+            background-color: #F8FAFC;
+        }
+        /* 커스텀 스크롤바 */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #E2E8F0; border-radius: 10px; border: 3px solid #F8FAFC; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #CBD5E1; }
+        
+        /* 테마 강조 사이드바 */
+        .accent-emerald { border-left: 6px solid #10b981; }
+        .accent-slate { border-left: 6px solid #64748b; }
+        .accent-red { border-left: 6px solid #ef4444; }
+
+        /* 애니메이션 */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        .animate-slide-up { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, Fragment } = React;
+
+        /**
+         * 아이콘 컴포넌트 (내부 SVG 구현으로 외부 충돌 방지)
+         */
+        const Icon = ({ name, className }) => {
+            const icons = {
+                'refresh': (
+                    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" /><path d="M16 16h5v5" />
+                    </svg>
+                ),
+                'filter': (
+                    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                    </svg>
+                ),
+                'user': (
+                    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />
+                    </svg>
+                ),
+                'chevron': (
+                    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m6 9 6 6 6-6" />
+                    </svg>
+                ),
+                'search': (
+                    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+                    </svg>
+                ),
+                'db': (
+                    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
+                    </svg>
+                ),
+                'alert': (
+                    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                    </svg>
+                )
+            };
+            return icons[name] || null;
+        };
+
+        // 데이터 소스: 사용자가 제공한 새로운 '웹에 게시' 링크
+        const DATA_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHFKgXTQan9xZlbjle3XvRMS7l1QcJqFwSeFhMT4E1hRzgUc7slCQSNof8-7wYdxuNSrCvacMliEl7/pub?output=csv";
+        const LOGO_IMAGE_ID = '1FHA_aNUH8lQeuY7JRo4qSpJSPrF-loeg'; 
+        const LOGO_URL = `https://drive.google.com/thumbnail?id=${LOGO_IMAGE_ID}&sz=w500`;
+
+        const DAYS = ['월', '화', '수', '목', '금'];
+        const PERIODS = [1, 2, 3, 4, 5, 6, 7];
+
+        const INVALID_KEYWORDS = [
+            '미창', '스포츠', '영독작', '운동', '음악', '탐구실험', '한국사', '확통', '미적', '기하', '고전', '윤리', '사문',
+            '대수', '심미', '독작', '매체', '언어', '문학', '독서', '수학', '영어', '과학', '사회', '역사', '중국어', '일본어',
+            '기업경영', '기업자원', '마케팅', '회계', '정보', '컴퓨터', '비즈니스', '경제', '금융', '사무', '실무',
+            '창체', '동아리', '자치', '봉사', '진로', '안전', '실습실', '교무실', '행정실', '지원실', '본부', '회의실',
+            '음악실', '강의실', '센터', '강당', '체육관', '학급', '학년', '부장', '교사명', '이름', '업무', '시수'
+        ];
+
+        const getSubjectTheme = (subject) => {
+            if (!subject) return 'bg-slate-50 border-slate-100 text-slate-400';
+            const s = subject.toString();
+            if (s.includes('보강')) return 'bg-red-50 border-red-100 text-red-700 accent-red';
+            if (s.includes('창체') || s.includes('동아리') || s.includes('자치')) return 'bg-slate-100 border-slate-200 text-slate-600 accent-slate';
+            return 'bg-emerald-50 border-emerald-100 text-emerald-700 accent-emerald';
+        };
+
+        function App() {
+            const [rawData, setRawData] = useState([]);
+            const [headers, setHeaders] = useState({ days: [], periods: [] });
+            const [loading, setLoading] = useState(true);
+            const [error, setError] = useState(null);
+            const [searchTerm, setSearchTerm] = useState('');
+            const [selectedTeacher, setSelectedTeacher] = useState(null);
+            const [isFilterOpen, setIsFilterOpen] = useState(false);
+
+            const parseCSVStrictly = (text) => {
+                const rows = [];
+                let row = [];
+                let cell = '';
+                let inQuotes = false;
+                for (let i = 0; i < text.length; i++) {
+                    const char = text[i];
+                    const nextChar = text[i + 1];
+                    if (char === '"') {
+                        if (inQuotes && nextChar === '"') { cell += '"'; i++; }
+                        else inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        row.push(cell.trim());
+                        cell = '';
+                    } else if ((char === '\r' || char === '\n') && !inQuotes) {
+                        if (char === '\r' && nextChar === '\n') i++; 
+                        row.push(cell.trim());
+                        if (row.length > 0) rows.push(row);
+                        row = []; cell = '';
+                    } else cell += char;
+                }
+                if (cell || row.length > 0) { row.push(cell.trim()); rows.push(row); }
+                return rows;
+            };
+
+            const fetchData = async () => {
+                setLoading(true);
+                setError(null);
+                try {
+                    // 캐시를 방지하면서 새로운 링크 호출
+                    const response = await fetch(`${DATA_URL}&t=${new Date().getTime()}`, {
+                        cache: 'no-store'
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`데이터 연결에 실패했습니다 (상태 코드: ${response.status})`);
+                    }
+
+                    const csvText = await response.text();
+                    const rows = parseCSVStrictly(csvText);
+                    
+                    if (rows.length < 2) {
+                        throw new Error('시트에 유효한 데이터 행이 부족합니다.');
+                    }
+                    
+                    const dayHeaders = rows[0] || [];
+                    const filledDays = [];
+                    let lastDay = "";
+                    dayHeaders.forEach(day => {
+                        if (day && day.trim() !== "") lastDay = day.replace('요일', '').trim();
+                        filledDays.push(lastDay);
+                    });
+                    setHeaders({ days: filledDays, periods: rows[1] || [] });
+                    setRawData(rows.slice(2));
+                    
+                    const firstValidTeacher = rows.slice(2).find(r => {
+                        const name = (r[0] || "").trim();
+                        return name && /^[가-힣]{2,4}$/.test(name) && !INVALID_KEYWORDS.some(k => name.includes(k));
+                    });
+                    
+                    if (firstValidTeacher && !selectedTeacher) {
+                        setSelectedTeacher(firstValidTeacher[0].trim());
+                    }
+                    
+                    setLoading(false);
+                } catch (err) {
+                    console.error("Fetch Error:", err);
+                    setError(err.message);
+                    setLoading(false);
+                }
+            };
+
+            useEffect(() => { fetchData(); }, []);
+
+            const teachersList = useMemo(() => {
+                const list = [];
+                rawData.forEach((row) => {
+                    const name = (row[0] || "").trim();
+                    if (name && name.length >= 2 && name.length <= 4) {
+                        const isKorean = /^[가-힣]+$/.test(name);
+                        const isInvalid = INVALID_KEYWORDS.some(invalid => name.includes(invalid));
+                        if (isKorean && !isInvalid) list.push(name);
+                    }
+                });
+                return [...new Set(list)].sort();
+            }, [rawData]);
+
+            const filteredTeachers = teachersList.filter(name => 
+                name.toLowerCase().includes(searchTerm.toLowerCase().trim())
+            );
+
+            const timetable = useMemo(() => {
+                if (!selectedTeacher) return null;
+                const teacherIdx = rawData.findIndex(row => (row[0] || "").trim() === selectedTeacher.trim());
+                if (teacherIdx === -1) return null;
+                const row1 = rawData[teacherIdx];      
+                const row2 = rawData[teacherIdx + 1];  
+                const schedule = {};
+                for (let i = 3; i < row1.length; i++) {
+                    const day = headers.days[i];
+                    const periodRaw = (headers.periods[i] || "").toString().replace(/[^0-9]/g, '');
+                    const period = parseInt(periodRaw);
+                    const m = row1[i] || "";
+                    const s = row2 ? (row2[i] || "") : "";
+                    if (day && !isNaN(period) && (m || s)) {
+                        if (!schedule[day]) schedule[day] = {};
+                        schedule[day][period] = { main: m, sub: s };
+                    }
+                }
+                return schedule;
+            }, [selectedTeacher, rawData, headers]);
+
+            return (
+                <div className="min-h-screen flex flex-col animate-fade-in pb-12">
+                    {/* 네비게이션 */}
+                    <nav className="bg-white/90 backdrop-blur-xl border-b border-slate-200/60 sticky top-0 z-[100]">
+                        <div className="max-w-4xl mx-auto px-5 h-16 flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className="w-11 h-11 flex items-center justify-center p-0.5 bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+                                    <img src={LOGO_URL} alt="Gaon" className="w-full h-full object-contain" onError={(e) => {
+                                        e.target.style.display = 'none';
+                                        e.target.parentElement.innerHTML = '<div class="text-[9px] font-black text-emerald-600">GAON</div>';
+                                    }}/>
+                                </div>
+                                <div className="h-10 w-[1px] bg-slate-200 hidden sm:block"></div>
+                                <div className="flex flex-col">
+                                    <h1 className="font-black text-base sm:text-lg tracking-tighter text-slate-800 leading-tight">
+                                        가온고등학교 <span className="text-emerald-600 font-bold">교사시간표</span>
+                                    </h1>
+                                    <p className="text-[8px] text-slate-400 font-bold uppercase tracking-widest leading-none mt-0.5">2026학년도 1학기</p>
+                                </div>
+                            </div>
+                            <button onClick={fetchData} className="p-2.5 rounded-xl transition-all hover:bg-slate-100 active:scale-90" title="데이터 새로고침">
+                                <Icon name="refresh" className={`w-5 h-5 ${loading ? 'animate-spin text-emerald-600' : 'text-slate-400'}`} />
+                            </button>
+                        </div>
+                    </nav>
+
+                    <main className="max-w-4xl mx-auto w-full p-4 sm:p-6 space-y-6 flex-1 relative">
+                        {error && (
+                            <div className="bg-red-50 border-2 border-red-100 rounded-3xl p-6 flex items-start gap-4 text-red-700 shadow-sm animate-slide-up">
+                                <div className="bg-red-100 p-2 rounded-xl mt-1">
+                                    <Icon name="alert" className="w-6 h-6 text-red-600" />
+                                </div>
+                                <div>
+                                    <h3 className="font-black text-lg mb-1">데이터 동기화 오류</h3>
+                                    <p className="text-sm font-medium leading-relaxed">{error}</p>
+                                    <p className="text-[11px] mt-2 text-red-500 font-bold opacity-80">※ 시트의 [파일] > [공유] > [웹에 게시] 설정을 다시 확인해 주세요.</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 필터 선택창 (Z-index 층 정렬 완료) */}
+                        <section className="bg-white rounded-3xl shadow-xl shadow-slate-200/30 border border-slate-200/60 p-5 sm:p-6 relative z-50">
+                            <div className="flex items-center gap-2 mb-4 ml-1">
+                                <Icon name="filter" className="w-4 h-4 text-emerald-500" />
+                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">조회할 선생님 성함 선택</label>
+                            </div>
+                            
+                            <div className="relative">
+                                <button
+                                    onClick={() => setIsFilterOpen(!isFilterOpen)}
+                                    className={`w-full flex items-center justify-between bg-slate-50 border-2 rounded-2xl px-5 py-4 transition-all duration-300 ${isFilterOpen ? 'border-emerald-500 bg-white ring-4 ring-emerald-500/5' : 'border-slate-100 hover:bg-white hover:border-emerald-200 shadow-sm'}`}
+                                >
+                                    <div className="flex items-center gap-4 text-left">
+                                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${selectedTeacher ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-200 text-slate-400'}`}>
+                                            <Icon name="user" className="w-5 h-5" />
+                                        </div>
+                                        <span className={selectedTeacher ? "font-black text-slate-800 text-xl tracking-tighter" : "text-slate-400 text-base font-medium"}>
+                                            {selectedTeacher || (loading ? "로딩 중..." : "성함을 선택하세요")}
+                                        </span>
+                                    </div>
+                                    <Icon name="chevron" className={`w-6 h-6 text-slate-300 transition-transform duration-300 ${isFilterOpen ? 'rotate-180 text-emerald-600' : ''}`} />
+                                </button>
+
+                                {isFilterOpen && (
+                                    <Fragment>
+                                        <div className="fixed inset-0 z-40 bg-slate-900/10 backdrop-blur-md animate-fade-in" onClick={() => setIsFilterOpen(false)} />
+                                        <div className="absolute top-full left-0 right-0 mt-3 bg-white border border-slate-200 shadow-[0_25px_60px_rgba(0,0,0,0.15)] rounded-3xl z-50 overflow-hidden animate-slide-up">
+                                            <div className="p-4 border-b border-slate-100 bg-slate-50/50">
+                                                <div className="relative">
+                                                    <Icon name="search" className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                                                    <input 
+                                                        autoFocus 
+                                                        type="text" 
+                                                        placeholder="이름으로 찾기..." 
+                                                        className="w-full pl-10 pr-6 py-3 bg-white border border-slate-200 rounded-xl text-base font-bold outline-none focus:ring-4 focus:ring-emerald-500/10 transition-all shadow-inner" 
+                                                        value={searchTerm} 
+                                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                                        onClick={(e) => e.stopPropagation()} 
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div className="max-h-80 overflow-y-auto p-4 custom-scrollbar">
+                                                {filteredTeachers.length > 0 ? (
+                                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                                        {filteredTeachers.map(name => (
+                                                            <button 
+                                                                key={name} 
+                                                                onClick={() => { setSelectedTeacher(name); setIsFilterOpen(false); }} 
+                                                                className={`flex items-center justify-center px-3 py-3.5 rounded-xl text-sm font-bold transition-all ${selectedTeacher === name ? "bg-emerald-600 text-white shadow-md" : "bg-slate-50 text-slate-600 hover:bg-emerald-50 hover:text-emerald-600"}`}
+                                                            >
+                                                                {name}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <div className="py-12 text-center text-slate-400 text-sm font-bold">일치하는 성함이 없습니다.</div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </Fragment>
+                                )}
+                            </div>
+                        </section>
+
+                        {/* 시간표 메인 뷰 */}
+                        {selectedTeacher && (
+                            <div className="space-y-6 animate-slide-up relative z-10">
+                                <div className="flex flex-col sm:flex-row sm:items-end justify-between px-6 gap-3">
+                                    <h2 className="text-4xl font-black text-slate-900 tracking-tighter">
+                                        {selectedTeacher} <span className="text-emerald-600 font-normal italic text-3xl">선생님</span>
+                                    </h2>
+                                    <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-sm text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                                        <Icon name="db" className="w-3 h-3" />
+                                        LIVE ACADEMIC PORTAL
+                                    </div>
+                                </div>
+
+                                <div className="bg-white rounded-[2.5rem] shadow-xl shadow-slate-200/20 border border-slate-200/60 overflow-hidden p-3 sm:p-4">
+                                    <div className="overflow-x-auto custom-scrollbar">
+                                        <table className="w-full border-separate border-spacing-2 min-w-[800px]">
+                                            <thead>
+                                                <tr>
+                                                    <th className="p-2 text-[9px] font-black text-slate-300 uppercase tracking-[0.3em] text-center w-16">교시</th>
+                                                    {DAYS.map(day => (
+                                                        <th key={day} className="p-2 text-base font-black text-slate-700 text-center tracking-tighter">{day}요일</th>
+                                                    ))}
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {PERIODS.map(period => (
+                                                    <tr key={period}>
+                                                        <td className="p-2 text-center font-black text-slate-200 text-4xl italic tabular-nums">{period}</td>
+                                                        {DAYS.map(day => {
+                                                            const info = timetable?.[day]?.[period];
+                                                            const theme = getSubjectTheme(info?.main);
+                                                            return (
+                                                                <td key={`${day}-${period}`} className="p-0 h-32 min-w-[140px]">
+                                                                    {info ? (
+                                                                        <div className={`h-full w-full rounded-[1.5rem] border p-4 flex flex-col items-start text-left transition-all duration-300 hover:shadow-lg shadow-sm ${theme}`}>
+                                                                            <div className="font-black text-base leading-tight mb-auto whitespace-pre-line break-keep drop-shadow-sm">{info.main}</div>
+                                                                            {info.sub && (
+                                                                                <div className="mt-2 px-2 py-0.5 rounded-lg bg-white/70 backdrop-blur-sm font-bold text-[10px] shadow-sm border border-white/40">{info.sub}</div>
+                                                                            )}
+                                                                        </div>
+                                                                    ) : (
+                                                                        <div className="h-full w-full bg-slate-50/40 rounded-[1.5rem] border border-dashed border-slate-100 flex items-center justify-center opacity-30">
+                                                                            <div className="w-1.5 h-1.5 bg-slate-200 rounded-full" />
+                                                                        </div>
+                                                                    )}
+                                                                </td>
+                                                            );
+                                                        })}
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    <footer className="max-w-4xl mx-auto w-full p-8 text-center border-t border-slate-100 mt-10">
+                        <div className="flex flex-col items-center gap-3">
+                            <img src={LOGO_URL} alt="Gaon" className="w-10 h-10 grayscale opacity-30 object-contain" onError={(e) => e.target.style.display='none'}/>
+                            <p className="text-[10px] text-slate-300 font-black uppercase tracking-[0.4em]">Gaon High School Portal &copy; 2026</p>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
